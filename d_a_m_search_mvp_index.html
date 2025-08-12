@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>D.A.M Search — Digital Ancestry Museum</title>
+  <meta name="description" content="D.A.M Search — Preserving Our Past, Inspiring Our Future (MVP)">
+  <style>
+    :root{--accent:#2b7a78;--muted:#6b6b6b;--bg:#f7f7f8;--card:#ffffff}
+    *{box-sizing:border-box}
+    body{font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:var(--bg);color:#222}
+    header{background:linear-gradient(90deg,#0f5250, #2b7a78);color:#fff;padding:26px 16px}
+    .container{max-width:1100px;margin:0 auto;padding:18px}
+    .brand{display:flex;align-items:center;gap:14px}
+    .brand h1{margin:0;font-size:20px;letter-spacing:0.6px}
+    .tag{opacity:.95;font-size:13px}
+
+    /* Search bar */
+    .search-row{margin-top:18px;display:flex;gap:12px}
+    .search-row input[type=text]{flex:1;padding:12px 14px;border-radius:8px;border:0;outline:none}
+    .btn{background:var(--accent);color:#fff;border:0;padding:10px 14px;border-radius:8px;cursor:pointer}
+    nav.quicklinks{margin-top:12px}
+    nav.quicklinks a{color:#e6f7f6;margin-right:12px;text-decoration:none;font-size:14px}
+
+    main{padding:28px 0}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:24px}
+
+    /* Explore column */
+    .panel{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(17,17,17,0.06)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .controls select,.controls button{padding:8px;border-radius:8px;border:1px solid #eee}
+    .stories{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+    .card{background:#fff;border-radius:10px;overflow:hidden;border:1px solid #eee;display:flex;flex-direction:column}
+    .thumb{height:140px;background:#ddd;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+    .card-body{padding:10px;flex:1;display:flex;flex-direction:column}
+    .meta{font-size:12px;color:var(--muted);margin-bottom:6px}
+    .title{font-weight:700;margin:0 0 8px 0}
+    .preview{flex:1;color:#333;font-size:14px}
+    .card-footer{display:flex;justify-content:space-between;align-items:center;padding:10px;border-top:1px solid #f1f1f1}
+    .small{font-size:12px;color:var(--muted)}
+
+    /* Right column (form + about) */
+    form label{display:block;font-weight:600;margin-top:8px}
+    form input[type=text],form textarea,form select{width:100%;padding:8px;margin-top:6px;border-radius:8px;border:1px solid #e7e7e7}
+    form textarea{min-height:120px;resize:vertical}
+    .form-actions{display:flex;gap:8px;margin-top:12px}
+
+    footer{padding:18px 0;text-align:center;color:var(--muted);font-size:13px}
+
+    /* Modal */
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:18px}
+    .modal.open{display:flex}
+    .modal-card{background:#fff;border-radius:10px;max-width:900px;width:100%;max-height:90vh;overflow:auto;padding:14px}
+    .modal-images{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}
+    .modal-images img{height:160px;border-radius:8px}
+    .close-btn{background:#eee;border:0;padding:8px;border-radius:8px;cursor:pointer}
+
+    /* responsive */
+    @media (max-width:900px){
+      .grid{grid-template-columns:1fr}
+      .brand h1{font-size:18px}
+      .thumb{height:120px}
+      .modal-images img{height:120px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="brand">
+        <div style="width:48px;height:48px;border-radius:10px;background:#fff;color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:800">D.A.M</div>
+        <div>
+          <h1>D.A.M Search</h1>
+          <div class="tag">Preserving Our Past, Inspiring Our Future</div>
+        </div>
+      </div>
+
+      <div class="search-row">
+        <input id="searchInput" type="text" placeholder="Search by name, tribe, village...">
+        <button id="searchBtn" class="btn">Search</button>
+      </div>
+      <nav class="quicklinks">
+        <a href="#explore">Explore Heritage</a>
+        <a href="#share">Share Your Story</a>
+        <a href="#about">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <div>
+        <section id="explore" class="panel">
+          <h2 style="margin-top:0">Explore Heritage</h2>
+          <div class="controls">
+            <select id="tribeFilter"><option value="">All Tribes</option></select>
+            <select id="regionFilter"><option value="">All Regions</option></select>
+            <select id="sortBy">
+              <option value="recent">Most recent</option>
+              <option value="views">Most viewed</option>
+              <option value="alpha">Alphabetical</option>
+            </select>
+            <button id="exportBtn">Export JSON</button>
+            <input id="importFile" type="file" accept="application/json" style="display:none">
+            <button id="importBtn">Import JSON</button>
+          </div>
+
+          <div id="storiesList" class="stories" aria-live="polite"></div>
+          <div style="text-align:center;margin-top:12px">
+            <button id="loadMoreBtn" class="btn">Load more</button>
+          </div>
+        </section>
+      </div>
+
+      <aside>
+        <section class="panel" id="share">
+          <h3 style="margin-top:0">Share Your Story</h3>
+          <form id="shareForm">
+            <label>Full name <span style="color:red">*</span></label>
+            <input id="name" type="text" required>
+
+            <label>Tribe / Ethnicity</label>
+            <input id="tribe" type="text">
+
+            <label>Village / Compound</label>
+            <input id="village" type="text">
+
+            <label>Region / State</label>
+            <input id="region" type="text">
+
+            <label>Your story <span style="color:red">*</span></label>
+            <textarea id="storyText" required></textarea>
+
+            <label>Upload images (JPG / PNG) — optional</label>
+            <input id="images" type="file" accept="image/*" multiple>
+
+            <div class="form-actions">
+              <button class="btn" type="submit">Submit</button>
+              <button type="button" id="clearForm">Clear</button>
+            </div>
+            <div id="formMsg" style="margin-top:10px;color:green;display:none">Thanks — your story was saved locally.</div>
+          </form>
+        </section>
+
+        <section class="panel" id="about" style="margin-top:18px">
+          <h3 style="margin-top:0">About D.A.M Search</h3>
+          <p style="margin:0;color:var(--muted)">D.A.M Search is a simple MVP to collect and explore personal and family heritage stories — names, tribes, villages, photos and more. This demo stores data locally in your browser (so only you can see it on this device) and is designed so you can present a working prototype without a backend.</p>
+          <hr style="margin:12px 0">
+          <p style="margin:0;font-size:13px;color:var(--muted)"><strong>Note:</strong> Local storage has limits. Later we recommend connecting to a cloud database (Firebase) and storage for images for the live public site.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">© <span id="year"></span> D.A.M Search — Built to Preserve. Powered by the People.</div>
+  </footer>
+
+  <!-- Modal -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 id="modalTitle" style="margin:0"></h3>
+        <div>
+          <button class="close-btn" id="closeModal">Close</button>
+        </div>
+      </div>
+      <div class="modal-images" id="modalImages"></div>
+      <p id="modalMeta" class="small"></p>
+      <div id="modalText" style="white-space:pre-wrap"></div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Data storage and helpers ----------
+    const STORAGE_KEY = 'dam_stories_v1';
+    let stories = [];
+    let filtered = [];
+    const perPage = 6;
+    let page = 1;
+
+    // Small helper to create a placeholder SVG data URL (keeps thumbnails light)
+    function svgPlaceholder(name, w=600, h=360){
+      const initials = (name||'D.A.M').split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+      const bg = '#'+Math.floor(Math.random()*16777215).toString(16);
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'><rect width='100%' height='100%' fill='${bg}'/><text x='50%' y='50%' font-size='48' font-family='Arial' fill='white' dominant-baseline='middle' text-anchor='middle'>${initials}</text></svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
+    }
+
+    function saveStories(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(stories)); }
+    function loadStories(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        try{ stories = JSON.parse(raw); }
+        catch(e){ stories = []; }
+      }
+      if(!stories || stories.length===0){ seedDemoStories(); }
+    }
+
+    function seedDemoStories(){
+      stories = [
+        {id: 's1', name: 'Chief Okoro', tribe: 'Igbo', village: 'Umuahia', region:'Abia', text: 'Chief Okoro was known for his storytelling and kola nut traditions. The family house dates back to 1920.', images:[svgPlaceholder('Chief Okoro')], ts: Date.now()-1000*60*60*24*30, views:12},
+        {id: 's2', name: 'Amina Adamu', tribe: 'Hausa', village: 'Kano', region:'Kano', text: 'Amina remembered the old market days and the crafts of weaving. She learned her trade from her mother.', images:[svgPlaceholder('Amina Adamu')], ts: Date.now()-1000*60*60*24*10, views:8},
+        {id: 's3', name: 'Nwachukwu Family', tribe: 'Igbo', village: 'Enugu-Ezike', region:'Enugu', text: 'The Nwachukwu family migrated during the 1800s and kept records of births and marriages in a family ledger.', images:[svgPlaceholder('Nwachukwu')], ts: Date.now()-1000*60*60*24*60, views:21}
+      ];
+      saveStories();
+    }
+
+    // ---------- UI rendering ----------
+    function formatDate(ts){ const d = new Date(ts); return d.toLocaleDateString(); }
+
+    function renderFilters(){
+      const tribeSel = document.getElementById('tribeFilter');
+      const regionSel = document.getElementById('regionFilter');
+      const tribes = Array.from(new Set(stories.map(s=>s.tribe||'').filter(Boolean))).sort();
+      const regions = Array.from(new Set(stories.map(s=>s.region||'').filter(Boolean))).sort();
+      tribeSel.innerHTML = '<option value="">All Tribes</option>' + tribes.map(t=>`<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+      regionSel.innerHTML = '<option value="">All Regions</option>' + regions.map(r=>`<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+    }
+
+    function escapeHtml(s){ return String(s).replace(/[&<>"']/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c];}); }
+
+    function applyFilters(resetPage=true){
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const tribe = document.getElementById('tribeFilter').value;
+      const region = document.getElementById('regionFilter').value;
+      const sortBy = document.getElementById('sortBy').value;
+      filtered = stories.filter(s=>{
+        if(tribe && (s.tribe||'').toLowerCase() !== tribe.toLowerCase()) return false;
+        if(region && (s.region||'').toLowerCase() !== region.toLowerCase()) return false;
+        if(!q) return true;
+        const hay = ((s.name||'')+' '+(s.tribe||'')+' '+(s.village||'')+' '+(s.text||'')).toLowerCase();
+        return hay.indexOf(q) !== -1;
+      });
+
+      if(sortBy === 'recent') filtered.sort((a,b)=>b.ts - a.ts);
+      else if(sortBy === 'views') filtered.sort((a,b)=> (b.views||0) - (a.views||0));
+      else if(sortBy === 'alpha') filtered.sort((a,b)=> (a.name||'').localeCompare(b.name||''));
+
+      if(resetPage) page = 1;
+      renderStories();
+    }
+
+    function renderStories(){
+      const list = document.getElementById('storiesList');
+      list.innerHTML = '';
+      const start = 0;
+      const end = page * perPage;
+      const slice = filtered.slice(start,end);
+      if(slice.length===0){ list.innerHTML = '<div style="padding:18px;color:var(--muted)">No stories found. Share the first story!</div>'; document.getElementById('loadMoreBtn').style.display='none'; return; }
+      slice.forEach(s=>{
+        const card = document.createElement('article'); card.className='card';
+        const thumb = document.createElement('div'); thumb.className='thumb';
+        const img = document.createElement('img'); img.src = (s.images && s.images[0]) || svgPlaceholder(s.name); img.alt='thumb'; img.style.width='100%'; img.style.height='100%'; img.style.objectFit='cover'; thumb.appendChild(img);
+        card.appendChild(thumb);
+        const body = document.createElement('div'); body.className='card-body';
+        const meta = document.createElement('div'); meta.className='meta'; meta.textContent = `${s.tribe||'—'} • ${s.village||'—'}`;
+        const title = document.createElement('h4'); title.className='title'; title.textContent = s.name || 'Unnamed';
+        const preview = document.createElement('div'); preview.className='preview'; preview.textContent = (s.text||'').slice(0,150) + ((s.text||'').length>150? '…':'');
+        const footer = document.createElement('div'); footer.className='card-footer';
+        const left = document.createElement('div'); left.innerHTML = `<div class='small'>${formatDate(s.ts)} • <span title='views'>👁️ ${s.views||0}</span></div>`;
+        const right = document.createElement('div'); right.innerHTML = `<button class='btn' onclick="openStory('${s.id}')">Read</button>`;
+        body.appendChild(meta); body.appendChild(title); body.appendChild(preview); card.appendChild(body); footer.appendChild(left); footer.appendChild(right); card.appendChild(footer);
+        list.appendChild(card);
+      });
+      document.getElementById('loadMoreBtn').style.display = (filtered.length > end) ? 'inline-block' : 'none';
+    }
+
+    // ---------- Modal and actions ----------
+    function openStory(id){
+      const s = stories.find(x=>x.id===id); if(!s) return;
+      s.views = (s.views||0) + 1; saveStories(); applyFilters(false);
+      document.getElementById('modalTitle').textContent = s.name || 'Unnamed';
+      const imgs = document.getElementById('modalImages'); imgs.innerHTML='';
+      (s.images||[]).forEach(src=>{ const i = document.createElement('img'); i.src = src; imgs.appendChild(i); });
+      document.getElementById('modalMeta').textContent = `${s.tribe || '—'} • ${s.village || '—'} • ${formatDate(s.ts)} • 👁️ ${s.views||0}`;
+      document.getElementById('modalText').textContent = s.text || '';
+      document.getElementById('modal').classList.add('open');
+    }
+    function closeModal(){ document.getElementById('modal').classList.remove('open'); }
+
+    // ---------- Form submit (save to localStorage) ----------
+    document.getElementById('shareForm').addEventListener('submit', async function(e){
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const tribe = document.getElementById('tribe').value.trim();
+      const village = document.getElementById('village').value.trim();
+      const region = document.getElementById('region').value.trim();
+      const text = document.getElementById('storyText').value.trim();
+      const files = Array.from(document.getElementById('images').files || []);
+      if(!name || !text){ alert('Please provide at least a name and the story text.'); return; }
+
+      // Read images as data URLs (small sites only — consider cloud storage for production)
+      const images = await Promise.all(files.map(f=>fileToDataURL(f).catch(()=>null))).then(arr=>arr.filter(Boolean));
+      const id = 's'+Date.now()+Math.floor(Math.random()*999);
+      const obj = {id, name, tribe, village, region, text, images, ts: Date.now(), views:0};
+      stories.push(obj); saveStories();
+      document.getElementById('formMsg').style.display='block';
+      setTimeout(()=>{ document.getElementById('formMsg').style.display='none'; },2500);
+      document.getElementById('shareForm').reset();
+      renderFilters(); applyFilters();
+    });
+
+    document.getElementById('clearForm').addEventListener('click', ()=>{ document.getElementById('shareForm').reset(); });
+    document.getElementById('closeModal').addEventListener('click', closeModal);
+    document.getElementById('modal').addEventListener('click', (e)=>{ if(e.target.id==='modal') closeModal(); });
+
+    function fileToDataURL(file){
+      return new Promise((resolve,reject)=>{
+        const fr = new FileReader(); fr.onload = ()=> resolve(fr.result);
+        fr.onerror = reject; fr.readAsDataURL(file);
+      });
+    }
+
+    // ---------- Export / Import ----------
+    document.getElementById('exportBtn').addEventListener('click', ()=>{
+      const data = JSON.stringify(stories, null, 2);
+      const blob = new Blob([data], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'dam_stories_export.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('importBtn').addEventListener('click', ()=> document.getElementById('importFile').click());
+    document.getElementById('importFile').addEventListener('change', function(e){
+      const f = e.target.files[0]; if(!f) return; const fr = new FileReader();
+      fr.onload = ()=>{
+        try{ const imported = JSON.parse(fr.result); if(Array.isArray(imported)){ stories = stories.concat(imported); saveStories(); renderFilters(); applyFilters(); alert('Imported '+imported.length+' stories.'); } else alert('Invalid file'); }
+        catch(err){ alert('Could not parse file'); }
+      };
+      fr.readAsText(f);
+    });
+
+    // ---------- Misc UI ----------
+    document.getElementById('loadMoreBtn').addEventListener('click', ()=>{ page++; renderStories(); });
+    document.getElementById('searchBtn').addEventListener('click', ()=> applyFilters());
+    document.getElementById('searchInput').addEventListener('input', ()=> applyFilters());
+    document.getElementById('tribeFilter').addEventListener('change', ()=> applyFilters());
+    document.getElementById('regionFilter').addEventListener('change', ()=> applyFilters());
+    document.getElementById('sortBy').addEventListener('change', ()=> applyFilters());
+
+    // ---------- Boot ----------
+    function boot(){ document.getElementById('year').textContent = new Date().getFullYear(); loadStories(); renderFilters(); applyFilters(); }
+    boot();
+  </script>
+</body>
+</html>
